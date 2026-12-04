@@ -143,6 +143,16 @@ config MEMFAULT_FOTA_MODEM_SOFTWARE_TYPE
 
 endif # MEMFAULT_FOTA_MODEM_UPDATE
 
+config MEMFAULT_METRICS_CELL
+        bool "Collect cell operator PLMN metric (cell_operator_plmn)"
+        default y if LTE_LINK_CONTROL
+        depends on LTE_LINK_CONTROL
+        depends on NRF_MODEM_LIB
+        help
+          Enables collection of the cell operator PLMN (MCC+MNC) as the
+          cell_operator_plmn string metric. The value is read from AT%%XMONITOR
+          each time the modem registers to a network.
+
 config MEMFAULT_NRF_NRF5_CPU_TEMP
         bool
         default y

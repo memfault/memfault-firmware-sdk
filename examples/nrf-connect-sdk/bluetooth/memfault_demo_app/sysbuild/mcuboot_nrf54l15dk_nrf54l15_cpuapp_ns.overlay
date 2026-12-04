@@ -1,0 +1,9 @@
+/* MCUboot is built for the secure cpuapp target; give it the same layout as
+ * the NS application.
+ */
+/delete-node/ &boot_partition;
+/delete-node/ &slot0_partition;
+/delete-node/ &slot1_partition;
+/delete-node/ &storage_partition;
+
+#include "../boards/nrf54l15_cpuapp_ns_mcuboot_partitions.dtsi"

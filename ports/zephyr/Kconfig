@@ -151,10 +151,16 @@ config MEMFAULT_RAM_BACKED_COREDUMP
 
 config MEMFAULT_COREDUMP_STORAGE_NRF_RRAM
         bool "Nordic RRAM backed coredump storage"
-        depends on NRFX_RRAMC
+        depends on "$(dt_nodelabel_exists,rram_controller)"
+        # NS images can't use NRFX_RRAMC; TF-M owns the RRAMC instead. Select
+        # rather than depend on it, to avoid a loop via FPROTECT.
+        select NRFX_RRAMC if !TRUSTED_EXECUTION_NONSECURE
+        # RRAM is written via memory-mapped stores, which the MPU blocks by default
+        select MPU_ALLOW_FLASH_WRITE if ARM_MPU
         help
           Use an internal RRAM-backed coredump storage implementation for
           Nordic devices. Requires a partition labeled `memfault_coredump_partition`.
+          In non-secure (TF-M) builds, the partition must be in non-secure RRAM.
 
 config MEMFAULT_COREDUMP_STORAGE_NRF_MRAM
         bool "NRF MRAM backed coredump storage"
@@ -640,7 +646,7 @@ endchoice # MEMFAULT_HTTP_PERIODIC_UPLOAD_CONTEXT
 
 config MEMFAULT_HTTP_DEDICATED_WORKQUEUE_STACK_SIZE
         int "Stack size for dedicated upload workqueue, in bytes (deprecated)"
-        default 4096 if WIFI_NRF70 || WIFI_NRF71
+        default 4096 if WIFI_NRF70 || NRF71_WIFI
         default 2048
         depends on MEMFAULT_HTTP_PERIODIC_UPLOAD_USE_DEDICATED_WORKQUEUE
         help
@@ -816,7 +822,7 @@ endchoice # MEMFAULT_PERIODIC_UPLOAD_CONTEXT
 config MEMFAULT_PERIODIC_UPLOAD_DEDICATED_WORKQUEUE_STACK_SIZE
         int "Stack size for dedicated upload workqueue, in bytes"
         default MEMFAULT_HTTP_DEDICATED_WORKQUEUE_STACK_SIZE if MEMFAULT_HTTP_PERIODIC_UPLOAD
-        default 4096 if WIFI_NRF70 || WIFI_NRF71
+        default 4096 if WIFI_NRF70 || NRF71_WIFI
         default 2048
         depends on MEMFAULT_PERIODIC_UPLOAD_USE_DEDICATED_WORKQUEUE
 

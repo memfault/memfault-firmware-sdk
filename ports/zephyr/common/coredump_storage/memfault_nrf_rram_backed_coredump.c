@@ -31,7 +31,9 @@
 //!    };
 //!  };
 
-#include <hal/nrf_rramc.h>
+#if !defined(CONFIG_TRUSTED_EXECUTION_NONSECURE)
+  #include <hal/nrf_rramc.h>
+#endif
 #include <memfault/components.h>
 #include <memfault/ports/zephyr/version.h>
 #include <zephyr/storage/flash_map.h>
@@ -63,8 +65,9 @@
 // Note that absolute address is used, because RRAM is written as memory-mapped
 // locations (not relative to flash device).
 
-// Fixed partitions in use
-#if DT_HAS_FIXED_PARTITION_LABEL(memfault_coredump_partition)
+// Devicetree partitions in use. Match by node label: the label-property check
+// (DT_HAS_FIXED_PARTITION_LABEL) misses zephyr,mapped-partition nodes.
+#if DT_NODE_EXISTS(DT_NODELABEL(memfault_coredump_partition))
   #define MEMFAULT_COREDUMP_PARTITION_ADDRESS \
     MEMFAULT_PARTITION_ADDRESS(memfault_coredump_partition)
   #define MEMFAULT_COREDUMP_PARTITION_SIZE MEMFAULT_PARTITION_SIZE(memfault_coredump_partition)
@@ -134,33 +137,29 @@ bool memfault_platform_coredump_storage_buffered_write(sCoredumpWorkingBuffer *b
     return false;
   }
 
-  // save existing rramc config
+#if !defined(CONFIG_TRUSTED_EXECUTION_NONSECURE)
+  // RRAMC is secure-only. In NS builds TF-M leaves write mode enabled; here
+  // nothing else does, so enable it for this write.
   nrf_rramc_config_t prior_config;
   nrf_rramc_config_get(NRF_RRAMC, &prior_config);
+  nrf_rramc_config_set(NRF_RRAMC, &(nrf_rramc_config_t){
+                                    .mode_write = true,
+                                    // in 128-bit wordlines, not bytes
+                                    .write_buff_size = 1,
+                                  });
+#endif
 
-  // enable writing
-  nrf_rramc_config_t config = {
-    .mode_write = true,
-    .write_buff_size = MEMFAULT_COREDUMP_STORAGE_WRITE_SIZE,
-  };
-
-  nrf_rramc_config_set(NRF_RRAMC, &config);
-
-  // write the data
   memcpy((void *)addr, blk->data, MEMFAULT_COREDUMP_STORAGE_WRITE_SIZE);
-
-  // trigger the commit
-  nrf_rramc_task_trigger(NRF_RRAMC, NRF_RRAMC_TASK_COMMIT_WRITEBUF);
-
-  // force a bus synchronization to avoid any issues with cached reads
   barrier_dmem_fence_full();
 
-  // disable writing
-  config.mode_write = false;
-  nrf_rramc_config_set(NRF_RRAMC, &config);
+  // Reading back a written wordline commits the write buffer. Used instead of
+  // the COMMIT_WRITEBUF task, which NS can't access.
+  (void)*(volatile const uint32_t *)addr;
+  barrier_dmem_fence_full();
 
-  // restore previous config
+#if !defined(CONFIG_TRUSTED_EXECUTION_NONSECURE)
   nrf_rramc_config_set(NRF_RRAMC, &prior_config);
+#endif
 
   return true;
 }

@@ -23,11 +23,6 @@
  */
 &cpuapp_rram {
 	partitions {
-		/* Nordic's native partition layout omits this compatible, but the
-		 * Memfault SDK's DT_HAS_FIXED_PARTITION_LABEL() lookup requires it.
-		 */
-		compatible = "fixed-partitions";
-
 		storage_partition: partition@1f4000 {
 			reg = <0x1f4000 0x8000>;
 		};

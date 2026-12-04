@@ -1,0 +1,85 @@
+/*
+ * RRAM layout for nrf54l15dk/nrf54l15/cpuapp/ns with MCUboot, shared by the
+ * application and MCUboot (built for the secure cpuapp target) so both agree.
+ *
+ * Everything from slot0_ns upward is non-secure (TF-M's MPC config), so TF-M's
+ * own storage sits below it, and the Memfault coredump partition above it.
+ *
+ * 0x000000 mcuboot              62 KB
+ * 0x010000 tfm_its / otp / ps   32 KB  (secure)
+ * 0x018000 slot0                692 KB (TF-M 128 KB + NS app 564 KB)
+ * 0x0c5000 slot1                692 KB
+ * 0x172000 storage              28 KB
+ * 0x179000 memfault coredump    16 KB
+ */
+
+&cpuapp_rram {
+	partitions {
+		ranges;
+		#address-cells = <1>;
+		#size-cells = <1>;
+
+		boot_partition: partition@0 {
+			compatible = "zephyr,mapped-partition";
+			label = "mcuboot";
+			reg = <0x0 DT_SIZE_K(62)>;
+		};
+
+		tfm_its_partition: partition@10000 {
+			compatible = "zephyr,mapped-partition";
+			label = "tfm-its";
+			reg = <0x10000 DT_SIZE_K(8)>;
+		};
+
+		tfm_otp_partition: partition@12000 {
+			compatible = "zephyr,mapped-partition";
+			label = "tfm-otp";
+			reg = <0x12000 DT_SIZE_K(8)>;
+		};
+
+		tfm_ps_partition: partition@14000 {
+			compatible = "zephyr,mapped-partition";
+			label = "tfm-ps";
+			reg = <0x14000 DT_SIZE_K(16)>;
+		};
+
+		slot0_partition: partition@18000 {
+			compatible = "zephyr,mapped-partition";
+			label = "image-0";
+			reg = <0x18000 DT_SIZE_K(692)>;
+			ranges = <0x0 0x18000 DT_SIZE_K(692)>;
+			#address-cells = <1>;
+			#size-cells = <1>;
+
+			slot0_s_partition: partition@0 {
+				compatible = "zephyr,mapped-partition";
+				label = "image-0-secure";
+				reg = <0x0 DT_SIZE_K(128)>;
+			};
+
+			slot0_ns_partition: partition@20000 {
+				compatible = "zephyr,mapped-partition";
+				label = "image-0-nonsecure";
+				reg = <0x20000 DT_SIZE_K(564)>;
+			};
+		};
+
+		slot1_partition: partition@c5000 {
+			compatible = "zephyr,mapped-partition";
+			label = "image-1";
+			reg = <0xc5000 DT_SIZE_K(692)>;
+		};
+
+		storage_partition: partition@172000 {
+			compatible = "zephyr,mapped-partition";
+			label = "storage";
+			reg = <0x172000 DT_SIZE_K(28)>;
+		};
+
+		memfault_coredump_partition: partition@179000 {
+			compatible = "zephyr,mapped-partition";
+			label = "memfault_coredump_partition";
+			reg = <0x179000 DT_SIZE_K(16)>;
+		};
+	};
+};

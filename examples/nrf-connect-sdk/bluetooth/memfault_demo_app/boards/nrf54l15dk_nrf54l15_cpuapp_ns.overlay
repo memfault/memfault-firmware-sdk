@@ -1,0 +1,11 @@
+/* The default NS layout has no MCUboot partitions; replace it with one shared
+ * with MCUboot (see sysbuild.cmake).
+ */
+/delete-node/ &slot0_partition;
+/delete-node/ &tfm_ps_partition;
+/delete-node/ &tfm_its_partition;
+/delete-node/ &tfm_otp_partition;
+/delete-node/ &slot0_ns_partition;
+/delete-node/ &storage_partition;
+
+#include "nrf54l15_cpuapp_ns_mcuboot_partitions.dtsi"

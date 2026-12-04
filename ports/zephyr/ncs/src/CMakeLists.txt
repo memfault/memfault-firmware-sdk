@@ -15,6 +15,7 @@ zephyr_library_sources_ifdef(CONFIG_MEMFAULT_FOTA_MODEM_UPDATE memfault_fota_mod
 zephyr_library_sources_ifdef(CONFIG_MEMFAULT_FOTA_COMPONENTS memfault_fota_component.c)
 
 zephyr_library_sources_ifdef(CONFIG_MEMFAULT_NRF_CONNECTIVITY_CONNECTED_TIME_NRF91X memfault_platform_metrics_connectivity_lte.c)
+zephyr_library_sources_ifdef(CONFIG_MEMFAULT_METRICS_CELL memfault_platform_metrics_cell.c)
 
 if (CONFIG_MEMFAULT_USE_NRF_CLOUD_COAP)
   # if Zephyr is less than 3.5.0, print an error

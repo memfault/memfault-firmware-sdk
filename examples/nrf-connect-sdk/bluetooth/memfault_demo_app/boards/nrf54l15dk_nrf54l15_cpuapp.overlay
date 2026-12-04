@@ -5,19 +5,14 @@
  */
 &cpuapp_rram {
 	partitions {
-		/* Nordic's native partition layout omits this compatible, but the
-		 * Memfault SDK's DT_HAS_FIXED_PARTITION_LABEL() lookup requires it.
-		 */
-		compatible = "fixed-partitions";
-
 		storage_partition: partition@174000 {
-			reg = <0x174000 0x8000>;
+			reg = <0x174000 0x5000>;
 		};
 
-		memfault_coredump_partition: partition@17c000 {
+		memfault_coredump_partition: partition@179000 {
 			compatible = "zephyr,mapped-partition";
 			label = "memfault_coredump_partition";
-			reg = <0x17c000 0x1000>;
+			reg = <0x179000 0x4000>;
 		};
 	};
 };

@@ -6,6 +6,46 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.48.0] - 2026-12-04
+
+This is a minor release, including new features, improvements, and bug fixes
+across several platforms.
+
+### 📈 Added
+
+- nRF Connect SDK:
+
+  - Added collection of the LTE cell operator PLMN (MCC+MNC) as a metric,
+    `cell_operator_plmn`. This metric is decoded in the Memfault backend into
+    country + operator name (`cell_operator_country` and `cell_operator_name`).
+
+  - The nRF RRAM coredump storage backend
+    (`CONFIG_MEMFAULT_COREDUMP_STORAGE_NRF_RRAM`) now supports nRF54L non-secure
+    (TF-M) builds, such as `nrf54l15dk/nrf54l15/cpuapp/ns`. The
+    `memfault_coredump_partition` must be placed in non-secure RRAM. The
+    [Bluetooth example app](examples/nrf-connect-sdk/bluetooth) now supports
+    this board.
+
+### 🐛 Fixed
+
+- nRF Connect SDK:
+
+  - Fix the nRF RRAM coredump storage backend
+    (`CONFIG_MEMFAULT_COREDUMP_STORAGE_NRF_RRAM`) faulting on the first write,
+    when `CONFIG_FLASH` is not enabled. The backend now selects
+    `CONFIG_MPU_ALLOW_FLASH_WRITE`, and selects `CONFIG_NRFX_RRAMC` instead of
+    requiring it.
+
+  - Fix a build error in the nRF RRAM coredump storage backend when
+    `memfault_coredump_partition` is defined as a `zephyr,mapped-partition`
+    node, the native nRF54L partition format in nRF Connect SDK v3.4+. The
+    `compatible = "fixed-partitions"` workaround is no longer needed.
+
+  - Apply the upstream rename of the Kconfig symbol `CONFIG_WIFI_NRF71` to
+    `CONFIG_NRF71_WIFI`. Thanks to
+    [@sachinthegreen](https://github.com/sachinthegreen) for the fix in
+    [#130](https://github.com/memfault/memfault-firmware-sdk/pull/130) 🎉!
+
 ## [1.47.1] - 2026-11-16
 
 This is a patch release, fixing a Zephyr 4.5+ build error.

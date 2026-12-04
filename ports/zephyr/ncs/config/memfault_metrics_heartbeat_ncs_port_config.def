@@ -6,3 +6,8 @@ MEMFAULT_METRICS_KEY_DEFINE_WITH_SCALE_VALUE(battery_voltage, kMemfaultMetricTyp
 MEMFAULT_METRICS_KEY_DEFINE_WITH_SCALE_VALUE(battery_soh_pct, kMemfaultMetricType_Unsigned, 100)
   #endif
 #endif
+
+#if defined(CONFIG_MEMFAULT_METRICS_CELL)
+// MCC (3 digits) + MNC (2-3 digits) + null terminator
+MEMFAULT_METRICS_STRING_KEY_DEFINE(cell_operator_plmn, 7)
+#endif
