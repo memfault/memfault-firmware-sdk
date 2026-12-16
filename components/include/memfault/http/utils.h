@@ -104,11 +104,11 @@ typedef struct {
   int data_bytes_processed;
   //! Populated with the Content-Length found in the HTTP Response Header
   //! Valid upon parsing completion if no parse_error was returned
-  int content_length;
+  size_t content_length;
 
   // For internal use only
   eMfltHttpParsePhase phase;
-  int content_received;
+  size_t content_received;
   size_t line_len;
   char line_buf[128];
 } sMemfaultHttpResponseContext;

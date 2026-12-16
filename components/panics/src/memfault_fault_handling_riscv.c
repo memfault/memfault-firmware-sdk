@@ -166,8 +166,14 @@ void memfault_fault_handler(const sMfltRegState *regs, eMemfaultRebootReason rea
   };
 
   sCoredumpCrashInfo info = {
+  #if defined(ESP_PLATFORM) && !defined(__ZEPHYR__)
+    // The ESP-IDF port copies the full exception frame, so sp holds the
+    // stack pointer at the time of the fault and s[0] is the real s0 register
+    .stack_address = (void *)regs->sp,
+  #else
     // Zephyr fault shim saves the stack pointer in s[0]
     .stack_address = (void *)regs->s[0],
+  #endif
     .trace_reason = save_info.trace_reason,
     .exception_reg_state = regs,
   };

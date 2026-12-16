@@ -98,6 +98,7 @@ config BLINK_GPIO
     default 5 if IDF_TARGET_ESP32
     default 18 if IDF_TARGET_ESP32S2
     default 48 if IDF_TARGET_ESP32S3
+    default 27 if IDF_TARGET_ESP32C5
     default 8
     help
         GPIO number (IOxx) to blink on and off or the RMT signal for the addressable LED.
@@ -113,13 +114,15 @@ config BUTTON_GPIO
     # https://dl.espressif.com/dl/schematics/SCH_ESP32-C3-DEVKITM-1_V1_20200915A.pdf
     # https://docs.espressif.com/projects/esp-dev-kits/en/latest/_static/esp32-c6-devkitc-1/schematics/esp32-c6-devkitc-1-schematics_v1.4.pdf
     default 9 if IDF_TARGET_ESP32C3 || IDF_TARGET_ESP32C6
+    # https://docs.espressif.com/projects/esp-dev-kits/en/latest/esp32c5/esp32-c5-devkitc-1/user_guide.html
+    default 28 if IDF_TARGET_ESP32C5
     default 0
     help
         GPIO pin number for the BOOT button. Used to trigger a crash for testing.
 
 
 # esp32c3/c6 specific settings
-if IDF_TARGET_ESP32C3 || IDF_TARGET_ESP32C6
+if IDF_TARGET_ESP32C3 || IDF_TARGET_ESP32C6 || IDF_TARGET_ESP32C5
     # Default optimize for size due to increase in binary size
     # This can be changed in root -> Compiler Options
     # The choice and prompt lines are required and must match the esp-idf definition

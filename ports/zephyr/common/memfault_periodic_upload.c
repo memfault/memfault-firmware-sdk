@@ -4,6 +4,8 @@
 //! See LICENSE for details
 
 // clang-format off
+#include <errno.h>
+
 #include MEMFAULT_ZEPHYR_INCLUDE(init.h)
 #include MEMFAULT_ZEPHYR_INCLUDE(kernel.h)
 
@@ -90,12 +92,17 @@ static void prv_periodic_upload_work_handler(struct k_work *work) {
   // FOTA check always runs, even when there's no data to upload.
   // When MEMFAULT_FOTA_MODEM_UPDATE=y, this also covers the modem check.
   int ret = memfault_zephyr_fota_start();
-  if (ret < 0) {
+  // -EBUSY is expected while a long download from a previous check is still running
+  if (ret == -EBUSY) {
+    MEMFAULT_LOG_DEBUG("FOTA check skipped, operation in progress");
+  } else if (ret < 0) {
     MEMFAULT_LOG_ERROR("Error checking for FOTA update, rv=%d", ret);
   }
 #elif defined(CONFIG_MEMFAULT_PERIODIC_MODEM_FOTA_CHECK)
   int ret = memfault_zephyr_fota_modem_start();
-  if (ret < 0) {
+  if (ret == -EBUSY) {
+    MEMFAULT_LOG_DEBUG("Modem FOTA check skipped, operation in progress");
+  } else if (ret < 0) {
     MEMFAULT_LOG_ERROR("Error checking for modem FOTA update, rv=%d", ret);
   }
 #endif

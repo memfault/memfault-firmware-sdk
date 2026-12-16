@@ -5,6 +5,8 @@
 //!
 //! Example application metrics.
 
+#include "memfault/metrics/metrics.h"
+
 #include "esp_idf_version.h"
 #include "memfault/ports/freertos/thread_metrics.h"
 
@@ -101,3 +103,10 @@ MEMFAULT_METRICS_DEFINE_THREAD_METRICS(
     .stack_usage_metric_key = MEMFAULT_METRICS_KEY(memory_overflow_task_pct_max),
   });
 #endif  // !MEMFAULT_METRICS_THREADS_DEFAULTS
+
+// Runs last in heartbeat collection, just before the heartbeat is serialized
+// and reset, so this shows the final values (e.g. after the `heartbeat` CLI
+// command).
+void memfault_metrics_heartbeat_collect_data(void) {
+  memfault_metrics_heartbeat_debug_print();
+}

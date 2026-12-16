@@ -249,7 +249,7 @@ static void prv_expect_parse_success(const char *rsp, size_t rsp_len, int expect
   LONGS_EQUAL(expected_http_status, ctx.http_status_code);
   // the message-body should not be included in the data_bytes_processed
   // so we add the parsed content_length to recover the total size
-  const size_t total_rsp_len = (size_t)(ctx.data_bytes_processed + ctx.content_length);
+  const size_t total_rsp_len = (size_t)ctx.data_bytes_processed + ctx.content_length;
   LONGS_EQUAL(rsp_len, total_rsp_len);
 }
 
@@ -389,6 +389,10 @@ TEST(MfltHttpClientUtils, Test_MfltResponseOverLongStatusCode) {
   LONGS_EQUAL(2147483647, INT_MAX);  // sanity check
   const static char *rsp = "HTTP/1.1 2147483648\r\n";
   prv_expect_parse_failure(rsp, strlen(rsp), MfltHttpParseStatus_ParseStatusLineError);
+
+  const static char *rsp_overflow_in_guard = "HTTP/1.0 21474836408\r\n";
+  prv_expect_parse_failure(rsp_overflow_in_guard, strlen(rsp_overflow_in_guard),
+                           MfltHttpParseStatus_ParseStatusLineError);
 }
 
 TEST(MfltHttpClientUtils, Test_MfltResponseNoSpace) {
@@ -428,6 +432,27 @@ TEST(MfltHttpClientUtils, Test_MfltResponseBadContentLength) {
                                            "Content-Length:2147483648\r\n\r\n";
   prv_expect_parse_failure(rsp_value_too_large, strlen(rsp_value_too_large),
                            MfltHttpParseStatus_ParseHeaderError);
+
+  const static char *rsp_overflow_8 = "HTTP/1.0 000 \r\n"
+                                      "Content-Length:21474836408\r\n\r\n";
+  prv_expect_parse_failure(rsp_overflow_8, strlen(rsp_overflow_8),
+                           MfltHttpParseStatus_ParseHeaderError);
+
+  const static char *rsp_overflow_9 = "HTTP/1.0 000 \r\n"
+                                      "Content-Length:21474836409\r\n\r\n";
+  prv_expect_parse_failure(rsp_overflow_9, strlen(rsp_overflow_9),
+                           MfltHttpParseStatus_ParseHeaderError);
+}
+
+TEST(MfltHttpClientUtils, Test_MfltResponseContentLengthIntMax) {
+  const char *rsp = "HTTP/1.1 200 OK\r\n"
+                    "Content-Length:2147483647\r\n\r\n"
+                    "x";
+  sMemfaultHttpResponseContext ctx = {};
+  const bool done = memfault_http_parse_response_header(&ctx, rsp, strlen(rsp));
+  CHECK(done);
+  CHECK(!ctx.parse_error);
+  LONGS_EQUAL(INT_MAX, ctx.content_length);
 }
 
 TEST(MfltHttpClientUtils, Test_MfltResponseNoColonSeparator) {

@@ -20,8 +20,8 @@ typedef struct {
 } sMfltSdkVersion;
 
 #define MEMFAULT_SDK_VERSION \
-  { .major = 1, .minor = 48, .patch = 0 }
-#define MEMFAULT_SDK_VERSION_STR "1.48.0"
+  { .major = 1, .minor = 49, .patch = 0 }
+#define MEMFAULT_SDK_VERSION_STR "1.49.0"
 
 #ifdef __cplusplus
 }

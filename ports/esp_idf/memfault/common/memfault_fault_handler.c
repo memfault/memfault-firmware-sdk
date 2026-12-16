@@ -26,6 +26,7 @@
 #elif __riscv
   #include "memfault/panics/arch/riscv/riscv.h"
   #include "riscv/rvruntime-frames.h"
+  #include "soc/soc.h"
 #endif
 #include "memfault/panics/coredump.h"
 #include "memfault/panics/fault_handling.h"
@@ -269,7 +270,16 @@ void __wrap_esp_core_dump_to_flash(panic_info_t *info) {
   #endif  // defined(CONFIG_FREERTOS_WATCHPOINT_END_OF_STACK)
 #elif __riscv
   regs[0] = prv_esp_frame_info_to_memfault(info->frame);
-#endif  // __XTENSA__
+
+  #if defined(CONFIG_ESP_SYSTEM_HW_STACK_GUARD)
+  // The hardware stack guard (ASSIST_DEBUG SP monitor) fires a dedicated
+  // interrupt. ESP-IDF's panic handler reports it as "Stack protection fault"
+  // but leaves info->exception as a generic fault, so check mcause directly.
+  if (((const RvExcFrame *)info->frame)->mcause == ETS_ASSIST_DEBUG_INUM) {
+    reason = kMfltRebootReason_StackOverflow;
+  }
+  #endif  // defined(CONFIG_ESP_SYSTEM_HW_STACK_GUARD)
+#endif    // __XTENSA__
 
   memfault_fault_handler(regs, reason);
 }

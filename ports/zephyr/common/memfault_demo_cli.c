@@ -8,6 +8,7 @@
 
 // clang-format off
 #include MEMFAULT_ZEPHYR_INCLUDE(shell/shell.h)
+#include <errno.h>
 #include <stdlib.h>
 #if defined(CONFIG_NEWLIB_LIBC)
   #include <malloc.h>
@@ -195,7 +196,11 @@ static int prv_get_latest_url_cmd(const struct shell *shell, size_t argc, char *
 static int prv_check_and_fetch_ota_payload_cmd(const struct shell *shell, size_t argc,
                                                char **argv) {
 #if defined(CONFIG_MEMFAULT_ZEPHYR_FOTA)
-  return memfault_zephyr_fota_start();
+  int rv = memfault_zephyr_fota_start();
+  if (rv == -EBUSY) {
+    shell_warn(shell, "FOTA check or download already in progress");
+  }
+  return rv;
 #else
   shell_print(shell, "CONFIG_MEMFAULT_ZEPHYR_FOTA not enabled");
 #endif
@@ -206,7 +211,9 @@ static int prv_check_and_fetch_ota_payload_cmd(const struct shell *shell, size_t
 static int prv_fota_app_cmd(const struct shell *shell, size_t argc, char **argv) {
   (void)argc, (void)argv;
   int rv = memfault_zephyr_fota_app_start();
-  if (rv < 0) {
+  if (rv == -EBUSY) {
+    shell_warn(shell, "FOTA check or download already in progress");
+  } else if (rv < 0) {
     shell_print(shell, "Failed to check/start app FOTA, err=%d", rv);
   } else if (rv == 0) {
     shell_print(shell, "Application firmware is up to date");
@@ -219,7 +226,9 @@ static int prv_fota_app_cmd(const struct shell *shell, size_t argc, char **argv)
 static int prv_fota_modem_cmd(const struct shell *shell, size_t argc, char **argv) {
   (void)argc, (void)argv;
   int rv = memfault_zephyr_fota_modem_start();
-  if (rv < 0) {
+  if (rv == -EBUSY) {
+    shell_warn(shell, "FOTA check or download already in progress");
+  } else if (rv < 0) {
     shell_print(shell, "Failed to check/start modem FOTA, err=%d", rv);
   } else if (rv == 0) {
     shell_print(shell, "Modem firmware is up to date");

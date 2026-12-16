@@ -6,6 +6,69 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.49.0] - 2026-12-16
+
+This is a minor release, including new features, improvements, and bug fixes
+across several platforms.
+
+### 📈 Added
+
+- ESP-IDF:
+
+  - Add support in the [ESP32 example app](examples/esp32) for the ESP32-C5
+    chip. The SDK already fully supported the C5; this enables the example for
+    that variant.
+
+### 🐛 Fixed
+
+- General:
+
+  - Fix a theoretical integer overflow in the HTTP response parser
+    ([`memfault_http_parse_response()`](components/http/src/memfault_http_utils.c))
+    when handling large `Content-Length` values. Note that Memfault controls the
+    HTTP response sent to devices, and devices should only connect over a
+    server-verified TLS connection, so exploit in practice requires compromising
+    the device TLS connection.
+
+- Zephyr:
+
+  - Per-connection Bluetooth metrics (MTU, connection parameters, RSSI, etc.)
+    are now only collected for Bluetooth LE connections. Previously, a Bluetooth
+    Classic (BR/EDR) connection would trigger an `Unable to find ATT channel`
+    error log from Zephyr when the MTU was read. `bt_disconnect_count` and
+    `bt_total_connected_time_ms` still include Classic connections.
+
+- nRF Connect SDK:
+
+  - Stop the periodic FOTA check (`CONFIG_MEMFAULT_PERIODIC_FOTA_CHECK=y` or
+    `CONFIG_MEMFAULT_PERIODIC_MODEM_FOTA_CHECK=y`) from logging an error when it
+    runs while a previous FOTA download is still in progress. The check is now
+    skipped with a debug-level log. The `mflt` shell FOTA commands still print a
+    warning in this case.
+
+- ESP-IDF:
+
+  - Classify faults caught by the RISC-V hardware stack guard
+    (`CONFIG_ESP_SYSTEM_HW_STACK_GUARD`) as `StackOverflow`.
+
+  - Fix the ESP32-C5 example app aborting during Wi-Fi startup by enabling
+    `CONFIG_FREERTOS_WATCHPOINT_END_OF_STACK` only on Xtensa targets. Note that
+    this fix applies _only_ to the example app, not the SDK integration, which
+    is unaffected.
+
+  - Fix incomplete backtraces for the crashing task in coredumps on RISC-V chips
+    when limited coredumps are captured. By default, captured threads will
+    provide fallback state that produced complete backtraces, but when
+    configuring with limited thread capture, this issue can appear. The fix in
+    this release avoids that limitation.
+
+  - Fix a bug in the `wifi_standard_version` built-in metric: the metric would
+    report `802.11n` for 802.11ac and 802.11ax connections, for example
+    (precedence check vs. what the AP advertises). On ESP-IDF v5.1+, the metric
+    now reports the standard negotiated for the connection, instead of the
+    standards the AP advertises. On older ESP-IDF versions, the precedence is
+    corrected to properly indicate maximum supported standard version.
+
 ## [1.48.0] - 2026-12-04
 
 This is a minor release, including new features, improvements, and bug fixes

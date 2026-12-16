@@ -254,28 +254,53 @@ static const char *prv_esp_idf_authmode_to_str(wifi_auth_mode_t auth_mode) {
 }
 
 static void prv_collect_wifi_version(wifi_ap_record_t *ap_info) {
-  // Map the phy_ bits to a Wi-Fi Version integer
   const char *wifi_version = "unknown";
 
+  #if ESP_IDF_VERSION >= ESP_IDF_VERSION_VAL(5, 1, 0)
+  // Report the standard actually negotiated for this connection. The phy_ bits
+  // in ap_info are only what the AP advertises
+  (void)ap_info;
+  wifi_phy_mode_t phymode;
+  if (esp_wifi_sta_get_negotiated_phymode(&phymode) != ESP_OK) {
+    return;
+  }
+
+  switch (phymode) {
+    case WIFI_PHY_MODE_11B:
+      wifi_version = "802.11b";
+      break;
+    case WIFI_PHY_MODE_11G:
+      wifi_version = "802.11g";
+      break;
+    #if ESP_IDF_VERSION >= ESP_IDF_VERSION_VAL(5, 3, 0)
+    case WIFI_PHY_MODE_11A:
+      wifi_version = "802.11a";
+      break;
+    case WIFI_PHY_MODE_VHT20:
+      wifi_version = "802.11ac";
+      break;
+    #endif
+    case WIFI_PHY_MODE_HT20:
+    case WIFI_PHY_MODE_HT40:
+      wifi_version = "802.11n";
+      break;
+    case WIFI_PHY_MODE_HE20:
+      wifi_version = "802.11ax";
+      break;
+    default:
+      // Includes WIFI_PHY_MODE_LR, Espressif's proprietary long-range mode
+      break;
+  }
+  #else
+  // No negotiated phymode API, use the newest standard the AP advertises
   if (ap_info->phy_11n) {
     wifi_version = "802.11n";
-  // phy_11ac and phy_11a were added in ESP-IDF 5.3
-  #if ESP_IDF_VERSION >= ESP_IDF_VERSION_VAL(5, 3, 0)
-  } else if (ap_info->phy_11ac) {
-    wifi_version = "802.11ac";
-  } else if (ap_info->phy_11a) {
-    wifi_version = "802.11a";
-  #endif  // ESP_IDF_VERSION >= ESP_IDF_VERSION_VAL(5, 3, 0)
-  // phy_11ax was added in ESP-IDF 5.1
-  #if ESP_IDF_VERSION >= ESP_IDF_VERSION_VAL(5, 1, 0)
-  } else if (ap_info->phy_11ax) {
-    wifi_version = "802.11ax";
-  #endif  // ESP_IDF_VERSION >= ESP_IDF_VERSION_VAL(5, 1, 0)
   } else if (ap_info->phy_11g) {
     wifi_version = "802.11g";
   } else if (ap_info->phy_11b) {
     wifi_version = "802.11b";
   }
+  #endif
 
   MEMFAULT_METRIC_SET_STRING(wifi_standard_version, wifi_version);
 }

@@ -177,6 +177,13 @@ static void prv_record_connection_params(struct bt_conn *conn) {
   }
 }
 
+//! Per-connection metrics are LE-only; LE APIs (e.g. bt_gatt_get_mtu()) fail
+//! on BR/EDR (Classic) connections
+static bool prv_is_le_conn(struct bt_conn *conn) {
+  struct bt_conn_info info;
+  return (bt_conn_get_info(conn, &info) == 0) && (info.type == BT_CONN_TYPE_LE);
+}
+
 static void prv_bt_connected_cb(struct bt_conn *conn, uint8_t err) {
   if (err) {
     return;
@@ -189,6 +196,11 @@ static void prv_bt_connected_cb(struct bt_conn *conn, uint8_t err) {
   }
   s_mflt_bt_active_connection_count++;
 #endif  // defined(CONFIG_BT_MAX_CONN) && (CONFIG_BT_MAX_CONN > 1)
+
+  // Only LE connections are tracked for the per-connection metrics below
+  if (!prv_is_le_conn(conn)) {
+    return;
+  }
 
   // Only a single connection is tracked at a time. If a connection is already
   // being tracked, ignore additional connections until it disconnects, to

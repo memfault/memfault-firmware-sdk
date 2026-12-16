@@ -274,8 +274,9 @@ static bool prv_strcasecmp(const char *line, const char *search_str, size_t str_
   return true;
 }
 
-static int prv_str_to_dec(const char *buf, size_t buf_len, int *value_out) {
-  int result = 0;
+//! Values are capped at INT_MAX so callers can safely add to them (e.g. +1 for a NUL)
+static int prv_str_to_dec(const char *buf, size_t buf_len, size_t *value_out) {
+  size_t result = 0;
   size_t idx = 0;
   for (; idx < buf_len; idx++) {
     char c = buf[idx];
@@ -288,7 +289,7 @@ static int prv_str_to_dec(const char *buf, size_t buf_len, int *value_out) {
       return -1;
     }
 
-    int digit = c - '0';
+    const size_t digit = (size_t)(c - '0');
 
     // there's no limit to the size of a Content-Length value per specification:
     // https://datatracker.ietf.org/doc/html/rfc7230#section-3.3.2
@@ -297,7 +298,7 @@ static int prv_str_to_dec(const char *buf, size_t buf_len, int *value_out) {
     // https://datatracker.ietf.org/doc/html/rfc7230#section-3.1.2
     //
     // any value that we can't fit in our variable is an error
-    if ((INT_MAX / 10) < (result + digit)) {
+    if (result > ((size_t)INT_MAX - digit) / 10) {
       return -1;  // result will overflow
     }
 
@@ -312,7 +313,7 @@ static int prv_str_to_dec(const char *buf, size_t buf_len, int *value_out) {
 //! @note The only header we are interested in for the simple memfault response
 //! parser is "Content-Length" to figure out how long the body is so that's all
 //! this parser looks for
-static bool prv_parse_header(char *line, size_t len, int *content_length_out) {
+static bool prv_parse_header(char *line, size_t len, size_t *content_length_out) {
 #define CONTENT_LENGTH "content-length"
   const size_t content_hdr_len = MEMFAULT_STATIC_STRLEN(CONTENT_LENGTH);
   if (len < content_hdr_len) {
@@ -372,10 +373,15 @@ static bool prv_parse_status_line(char *line, size_t len, int *http_status) {
     return false;
   }
 
-  const int bytes_processed = prv_str_to_dec(&line[idx], status_code_end, http_status);
+  size_t status_code;
+  const int bytes_processed = prv_str_to_dec(&line[idx], len - idx, &status_code);
+  if (bytes_processed != (int)status_code_num_digits) {
+    return false;
+  }
 
   // NB: the remainder line is the "Reason-Phrase" which we don't care about
-  return (bytes_processed == (int)status_code_num_digits);
+  *http_status = (int)status_code;
+  return true;
 }
 
 static bool prv_is_cr_lf(char *buf) {
@@ -587,7 +593,7 @@ bool memfault_http_parse_uri(const char *uri, size_t uri_len, sMemfaultUriInfo *
     if (offset >= port_begin_search_offset) {
       const size_t port_begin_offset = offset + 1 /* skip ':' */;
       // recover the port
-      int dec_num;
+      size_t dec_num;
       const int bytes_processed =
         prv_str_to_dec(&authority[port_begin_offset], host_len - port_begin_offset, &dec_num);
       if (bytes_processed <= 0) {

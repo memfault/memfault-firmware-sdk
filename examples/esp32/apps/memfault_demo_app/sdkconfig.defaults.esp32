@@ -1,0 +1,3 @@
+# Enable watchpoint stack overflow guard on Xtensa only. RISC-V use
+# CONFIG_ESP_SYSTEM_HW_STACK_GUARD instead.
+CONFIG_FREERTOS_WATCHPOINT_END_OF_STACK=y

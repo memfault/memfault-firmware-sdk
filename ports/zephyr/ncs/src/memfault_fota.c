@@ -82,7 +82,7 @@ static atomic_t s_fota_busy;
 
 static int prv_fota_lock(void) {
   if (!atomic_cas(&s_fota_busy, 0, 1)) {
-    MEMFAULT_LOG_WARN("FOTA check or download already in progress");
+    MEMFAULT_LOG_DEBUG("FOTA check or download already in progress");
     return -EBUSY;
   }
   return 0;
